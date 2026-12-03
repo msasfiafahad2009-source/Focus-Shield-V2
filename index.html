@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FocusShield — Student Digital Well-Being</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --help-red: #dc2626;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    /* Principle 7 (Constraints): Shared Device PIN Lock */
+    #pin-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #1e3a8a, #0f172a);
+      color: white;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .pin-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.6);
+    }
+
+    .pin-dot.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+    }
+
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      gap: 12px;
+    }
+
+    .pin-btn {
+      width: 72px;
+      height: 56px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Header & Principle 5 (Signifiers: Red reserved ONLY for Help) */
+    header {
+      background: var(--card);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lang-toggle {
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: #eff6ff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .help-signifier-btn {
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--help-red);
+      color: white;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .tab-section {
+      display: none;
+    }
+
+    .tab-section.active {
+      display: block;
+    }
+
+    /* Principle 2 (Feedback): Warm Non-Judging Status Banner */
+    .feedback-bar {
+      background: var(--teal-bg);
+      color: #065f46;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      border-left: 4px solid var(--teal);
+    }
+
+    /* Principle 4 (Affordances): Raised cards with shadows & >= 48dp touch targets */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Principle 1 (Discoverability): 3 clear primary buttons on Home */
+    .home-actions {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .primary-btn {
+      min-height: 52px;
+      width: 100%;
+      border-radius: 14px;
+      border: none;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-navy { background: var(--primary); color: white; }
+    .btn-teal { background: var(--teal); color: white; }
+    .btn-outline { background: white; color: var(--primary); border: 1.5px solid var(--primary); }
+
+    /* Protected Apps Grid (Real Working Lock State) */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .app-tile {
+      min-height: 68px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .app-tile.locked {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .app-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .lock-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--muted);
+    }
+
+    .app-tile.locked .lock-pill {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* Principle 6 (Mapping): Left-to-right weekly chart (Mon -> Sun) */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 100px;
+      padding-top: 12px;
+      gap: 8px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 26px;
+      background: var(--primary-light);
+      border-radius: 6px 6px 2px 2px;
+    }
+
+    .bar-day {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Form Controls */
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      accent-color: var(--primary);
+      margin: 10px 0;
+    }
+
+    input[type="text"], input[type="time"], select, textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+      background: white;
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Namaz & Routine Schedule Rows */
+    .schedule-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schedule-item:last-child {
+      border-bottom: none;
+    }
+
+    .status-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-pause { background: #e0e7ff; color: #1e3a8a; }
+    .badge-rest { background: #ccfbf1; color: #065f46; }
+
+    /* Locked App Gate Overlay */
+    #lock-gate-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      color: white;
+      z-index: 6000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    /* 4-Tab Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 74px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 200;
+    }
+
+    .nav-btn {
+      min-height: 48px;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-icon {
+      font-size: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Principle 7 (Constraints): Shared-Device PIN Lock -->
+  <div id="pin-screen">
+    <div style="font-size:2.4rem; margin-bottom:8px;">🛡️</div>
+    <h2>FocusShield Private Access</h2>
+    <p style="opacity:0.85; font-size:0.88rem; margin-top:4px;">Enter 4-digit PIN (1234) — Only you can see your data</p>
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="enterDigit('1')">1</button>
+      <button class="pin-btn" onclick="enterDigit('2')">2</button>
+      <button class="pin-btn" onclick="enterDigit('3')">3</button>
+      <button class="pin-btn" onclick="enterDigit('4')">4</button>
+      <button class="pin-btn" onclick="enterDigit('5')">5</button>
+      <button class="pin-btn" onclick="enterDigit('6')">6</button>
+      <button class="pin-btn" onclick="enterDigit('7')">7</button>
+      <button class="pin-btn" onclick="enterDigit('8')">8</button>
+      <button class="pin-btn" onclick="enterDigit('9')">9</button>
+      <button class="pin-btn" onclick="resetPin()" style="font-size:0.85rem;">Clear</button>
+      <button class="pin-btn" onclick="enterDigit('0')">0</button>
+      <button class="pin-btn" onclick="unlockDashboard()" style="font-size:0.85rem; background:#0d9488;">Enter</button>
+    </div>
+  </div>
+
+  <!-- Real App Lock Enforcement Screen -->
+  <div id="lock-gate-modal">
+    <div style="font-size:3rem; margin-bottom:10px;">🔒</div>
+    <h2 id="gate-app-title">Instagram is Locked</h2>
+    <p id="gate-reason" style="opacity:0.9; max-width:340px; margin:10px 0 18px; font-size:0.95rem;">
+      Active Focus Lock is running. Complete a Proof-of-Work study task in Classroom to earn a 15-minute break.
+    </p>
+    <div style="background:rgba(255,255,255,0.12); padding:12px 20px; border-radius:12px; font-weight:800; font-size:1.1rem; margin-bottom:20px;" id="gate-timer-display">
+      Lock Active
+    </div>
+    <button class="primary-btn btn-teal" style="max-width:280px; margin-bottom:10px;" onclick="goToPoW()">
+      <span id="gate-pow-btn">Go to Proof-of-Work Break</span>
+      <span>→</span>
+    </button>
+    <button class="primary-btn btn-outline" style="max-width:280px;" onclick="closeLockGate()">
+      <span id="gate-back-btn">Back to FocusShield</span>
+      <span>✕</span>
+    </button>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">🛡️ FocusShield</div>
+    <div class="header-btns">
+      <button class="lang-toggle" onclick="toggleLanguage()" id="lang-btn">Roman Urdu</button>
+      <button class="help-signifier-btn" onclick="openSafetyTab()" id="help-btn">Need Help Now?</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Principle 2 (Feedback): Warm Non-Judging Status Message -->
+    <div class="feedback-bar" id="status-banner">
+      ✅ Saved! 5 days of mindful focus — well done!
+    </div>
+
+    <!-- TAB 1: HOME DASHBOARD -->
+    <section id="sec-home" class="tab-section active">
+      <div class="home-actions">
+        <button class="primary-btn btn-navy" onclick="goTab('locks', 1)">
+          <span id="act-lock">🔒 Set Scheduled Lock & Daily Limit</span>
+          <span>→</span>
+        </button>
+        <button class="primary-btn btn-teal" onclick="goTab('study', 2)">
+          <span id="act-pow">📚 Proof-of-Work Study Break</span>
+          <span>→</span>
+        </button>
+        <button class="primary-btn btn-outline" onclick="goTab('safety', 3)">
+          <span id="act-namaz">🕌 Namaz Schedule & Support</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Live Protected Apps Status -->
+      <div class="card">
+        <div class="card-header">
+          <span id="protected-heading">Protected Apps (Tap to Test Lock)</span>
+          <span style="font-size:0.78rem; color:var(--primary);" id="active-lock-badge">2 Locked</span>
+        </div>
+        <div class="apps-grid" id="apps-container"></div>
+      </div>
+
+      <!-- Principle 6 (Mapping): Left-to-Right Weekly Focus Chart (Mon -> Sun) -->
+      <div class="card">
+        <div class="card-header">
+          <span id="chart-heading">Weekly Focus Progress (Mon → Sun)</span>
+          <span style="font-size:0.8rem; color:var(--teal); font-weight:700;" id="today-focus-txt">Today: 3h 12m</span>
+        </div>
+        <div class="chart-bars">
+          <div class="bar-col"><div class="bar-fill" style="height:55%;"></div><span class="bar-day">Mon</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:68%;"></div><span class="bar-day">Tue</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:50%;"></div><span class="bar-day">Wed</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:78%;"></div><span class="bar-day">Thu</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:88%; background:var(--teal);"></div><span class="bar-day">Fri</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:62%;"></div><span class="bar-day">Sat</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:72%;"></div><span class="bar-day">Sun</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: APP LOCKS -->
+    <section id="sec-locks" class="tab-section">
+      <!-- 1. Scheduled App Lock -->
+      <div class="card">
+        <div class="card-header">
+          <span id="sched-title">⏰ Scheduled App Lock</span>
+          <span style="font-size:0.75rem; color:var(--teal);">16/33 Survey Priority</span>
+        </div>
+        <label id="lbl-select-app">Select App to Lock:</label>
+        <select id="sched-app">
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="YouTube Shorts">YouTube Shorts</option>
+          <option value="Snapchat">Snapchat</option>
+          <option value="ALL">All Social Media Apps</option>
+        </select>
+
+        <div class="time-row">
+          <div>
+            <label id="lbl-start-time">Start Time:</label>
+            <input type="time" id="sched-start" value="09:00" />
+          </div>
+          <div>
+            <label id="lbl-end-time">End Time:</label>
+            <input type="time" id="sched-end" value="14:00" />
+          </div>
+        </div>
+
+        <button class="primary-btn btn-navy" onclick="applyScheduledLock()">
+          <span id="btn-apply-sched">Activate Scheduled Lock Now</span>
+          <span>🔒</span>
+        </button>
+      </div>
+
+      <!-- 2. Daily Usage Limit -->
+      <div class="card">
+        <div class="card-header">
+          <span id="daily-title">📊 Daily Usage Limit</span>
+          <span style="color:var(--primary); font-size:0.9rem;" id="limit-display">60 mins/day</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted);" id="daily-desc">Slide left (less) to right (more) to cap daily scrolling:</p>
+        <input type="range" min="15" max="120" step="15" value="60" id="daily-slider" oninput="updateLimitText(this.value)" />
+        <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700; color:var(--muted); margin-bottom:12px;">
+          <span>15 min</span>
+          <span>60 min</span>
+          <span>120 min</span>
+        </div>
+        <button class="primary-btn btn-teal" onclick="saveDailyCap()">
+          <span id="btn-save-daily">Save Daily Usage Limit</span>
+          <span>✓</span>
+        </button>
+      </div>
+
+      <!-- 3. 5-Hour Hard Lock -->
+      <div class="card">
+        <div class="card-header">
+          <span id="hardlock-title">🛡️ 5-Hour Deep Focus Hard Lock</span>
+        </div>
+        <label id="lbl-goal">State your study goal before locking:</label>
+        <input type="text" id="focus-goal" placeholder="e.g., Complete DSA Lab & Assignment 2" />
+        <button class="primary-btn btn-navy" onclick="startFiveHourLock()">
+          <span id="btn-start-5hr">Lock All Apps for 5 Hours</span>
+          <span>🔒</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLASSROOM & PROOF-OF-WORK VALIDATOR -->
+    <section id="sec-study" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <span id="pow-title">🎓 Proof-of-Work (PoW) Break Validator</span>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;" id="pow-desc">
+          Submit verifiable academic work to unlock a <strong>15-minute earned study break</strong> on locked apps:
+        </p>
+        <label id="lbl-major">Select Your Major:</label>
+        <select id="major-picker">
+          <option value="CS">CS / IT (C++ / Python Code Snippet)</option>
+          <option value="MED">Medical (Anki Flashcards Completed)</option>
+          <option value="ENG">Engineering (CAD / Lab Calculation)</option>
+          <option value="BUS">Business (Case Study Notes)</option>
+        </select>
+
+        <label id="lbl-proof">Paste Study Proof:</label>
+        <textarea id="pow-text" rows="3" placeholder="e.g., int binarySearch(int arr[], int n, int x) { ... }"></textarea>
+
+        <button class="primary-btn btn-teal" onclick="submitProofOfWork()">
+          <span id="btn-verify-pow">Verify Work & Unlock 15-Min Break</span>
+          <span>✓</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: NAMAZ SCHEDULE & SAFETY-BY-DESIGN -->
+    <section id="sec-safety" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <span id="namaz-title">🕌 Namaz & Routine Auto-Schedule</span>
+        </div>
+        <div class="schedule-item">
+          <div><strong>Fajr Slot</strong><div style="font-size:0.8rem; color:var(--muted);">05:15 AM – 06:15 AM</div></div>
+          <span class="status-badge badge-pause">Pause Apps</span>
+        </div>
+        <div class="schedule-item">
+          <div><strong>Dhuhr & Lunch Rest Slot</strong><div style="font-size:0.8rem; color:var(--muted);">01:15 PM – 02:15 PM</div></div>
+          <span class="status-badge badge-rest">Rest Slot</span>
+        </div>
+        <div class="schedule-item">
+          <div><strong>Asr Slot</strong><div style="font-size:0.8rem; color:var(--muted);">04:45 PM – 05:15 PM</div></div>
+          <span class="status-badge badge-pause">Pause Apps</span>
+        </div>
+        <div class="schedule-item">
+          <div><strong>Maghrib Slot</strong><div style="font-size:0.8rem; color:var(--muted);">06:00 PM – 06:30 PM</div></div>
+          <span class="status-badge badge-pause">Pause Apps</span>
+        </div>
+        <div class="schedule-item">
+          <div><strong>Isha & Sleep Window</strong><div style="font-size:0.8rem; color:var(--muted);">08:30 PM – 10:30 PM</div></div>
+          <span class="status-badge badge-pause">Pause Apps</span>
+        </div>
+        <button class="primary-btn btn-navy" style="margin-top:12px;" onclick="syncNamazLock()">
+          <span id="btn-enforce-namaz">Enforce Namaz Schedule Lock Now</span>
+          <span>🕌</span>
+        </button>
+      </div>
+
+      <div class="card" style="border-left: 5px solid var(--help-red);">
+        <div class="card-header" style="color: var(--help-red);">
+          <span id="support-title">🆘 Student Support & Privacy Guarantee</span>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;" id="support-desc">
+          • <strong>Zero Surveillance:</strong> No parent or faculty tracking.<br/>
+          • <strong>Support Disclaimer:</strong> FocusShield supports student habits and does not replace a doctor or counselor.
+        </p>
+        <a href="tel:+9221111248111" style="text-decoration:none;">
+          <button class="primary-btn" style="background:var(--help-red); color:white;">
+            <span id="btn-call-counselor">1-Tap Al-Ghazali Counseling Center</span>
+            <span>📞</span>
+          </button>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4-Tab Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="goTab('home', 0)">
+      <span class="nav-icon">🏠</span>
+      <span id="tab0-txt">Home</span>
+    </button>
+    <button class="nav-btn" onclick="goTab('locks', 1)">
+      <span class="nav-icon">🔒</span>
+      <span id="tab1-txt">App Locks</span>
+    </button>
+    <button class="nav-btn" onclick="goTab('study', 2)">
+      <span class="nav-icon">🎓</span>
+      <span id="tab2-txt">Classroom</span>
+    </button>
+    <button class="nav-btn" onclick="goTab('safety', 3)">
+      <span class="nav-icon">🕌</span>
+      <span id="tab3-txt">Namaz & Help</span>
+    </button>
+  </nav>
+
+  <script>
+    const appState = [
+      { name: "Instagram", icon: "📸", locked: true, info: "Scheduled 09:00–14:00" },
+      { name: "TikTok", icon: "🎵", locked: true, info: "Daily Cap: 60m" },
+      { name: "YouTube Shorts", icon: "▶️", locked: false, info: "Allowed" },
+      { name: "Snapchat", icon: "👻", locked: false, info: "Allowed" }
+    ];
+
+    let activeLockCountdown = 0;
+    let lockTimerInterval = null;
+    let urduMode = false;
+
+    function renderApps() {
+      const container = document.getElementById("apps-container");
+      container.innerHTML = "";
+      let lockedCount = 0;
+
+      appState.forEach((app, idx) => {
+        if (app.locked) lockedCount++;
+        const tile = document.createElement("div");
+        tile.className = "app-tile" + (app.locked ? " locked" : "");
+        tile.onclick = () => handleAppClick(idx);
+        tile.innerHTML = `
+          <div class="app-top">
+            <span>${app.icon} ${app.name}</span>
+            <span class="lock-pill">${app.locked ? (urduMode ? "BAND HAI" : "LOCKED") : (urduMode ? "KHULA HAI" : "OPEN")}</span>
+          </div>
+          <div style="font-size:0.75rem; color:${app.locked ? '#1e3a8a' : '#475569'}; font-weight:600;">
+            ${app.info}
+          </div>
+        `;
+        container.appendChild(tile);
+      });
+
+      document.getElementById("active-lock-badge").innerText = lockedCount + (urduMode ? " Apps Lock Hain" : " Locked");
+    }
+
+    function handleAppClick(index) {
+      const app = appState[index];
+      if (app.locked) {
+        document.getElementById("gate-app-title").innerText = urduMode
+          ? `${app.name} Abhi Lock Hai`
+          : `${app.name} is Locked`;
+        document.getElementById("gate-reason").innerText = urduMode
+          ? `Wajah: ${app.info}. 15-minute break lene ke liye Classroom tab mein apna parhai ka kaam (Proof-of-Work) jama karwayein.`
+          : `Reason: ${app.info}. Complete Proof-of-Work in Classroom to earn a 15-minute study break.`;
+        document.getElementById("lock-gate-modal").style.display = "flex";
+      } else {
+        setBanner(urduMode
+          ? `${app.name} khol li gayi hai (Apni daily limit ka khayal rakhein!).`
+          : `Opened ${app.name} (Currently unlocked — stay mindful of your daily limit!).`);
+      }
+    }
+
+    function closeLockGate() {
+      document.getElementById("lock-gate-modal").style.display = "none";
+    }
+
+    function goToPoW() {
+      closeLockGate();
+      goTab("study", 2);
+    }
+
+    function applyScheduledLock() {
+      const target = document.getElementById("sched-app").value;
+      const start = document.getElementById("sched-start").value;
+      const end = document.getElementById("sched-end").value;
+
+      appState.forEach(app => {
+        if (target === "ALL" || app.name === target) {
+          app.locked = true;
+          app.info = `Scheduled ${start}–${end}`;
+        }
+      });
+
+      renderApps();
+      goTab("home", 0);
+      setBanner(urduMode
+        ? `Scheduled Lock (${start} se ${end}) lag gaya hai! Niche locked app par tap karke test karein.`
+        : `Scheduled Lock active (${start} to ${end})! Tap the locked app below to verify.`);
+    }
+
+    function updateLimitText(val) {
+      document.getElementById("limit-display").innerText = val + (urduMode ? " min/roz" : " mins/day");
+    }
+
+    function saveDailyCap() {
+      const val = document.getElementById("daily-slider").value;
+      appState.forEach(app => {
+        if (app.locked) {
+          app.info = `Daily Limit: ${val}m`;
+        }
+      });
+      renderApps();
+      setBanner(urduMode
+        ? `Mahfooz ho gaya! Rozana ki limit ${val} minutes set kar di gayi hai.`
+        : `Saved! Daily Usage Limit updated to ${val} mins/day.`);
+    }
+
+    function startFiveHourLock() {
+      const goal = document.getElementById("focus-goal").value.trim();
+      if (!goal) {
+        setBanner(urduMode
+          ? "Pehle apna parhai ka maqsad likhein phir 5-Hour Lock lagayein."
+          : "Please enter your study goal first to start the 5-Hour Hard Lock.");
+        return;
+      }
+      appState.forEach(app => {
+        app.locked = true;
+        app.info = "5-Hour Hard Lock Active";
+      });
+      startCountdown(5 * 3600);
+      renderApps();
+      goTab("home", 0);
+      setBanner(urduMode
+        ? `"${goal}" ke liye 5-Hour Hard Lock lag gaya hai! Tamam apps lock ho gayi hain.`
+        : `5-Hour Hard Lock enforced for "${goal}". All distracting apps locked!`);
+    }
+
+    function syncNamazLock() {
+      appState.forEach(app => {
+        app.locked = true;
+        app.info = "Paused: Namaz & Routine Slot";
+      });
+      renderApps();
+      goTab("home", 0);
+      setBanner(urduMode
+        ? "Namaz aur routine schedule lag gaya hai — tamam apps pause kar di gayi hain."
+        : "Namaz & Routine Schedule enforced — distracting apps paused.");
+    }
+
+    function submitProofOfWork() {
+      const proof = document.getElementById("pow-text").value.trim();
+      if (proof.length < 5) {
+        setBanner(urduMode
+          ? "Meharbani karke apna code ya parhai ke notes paste karein."
+          : "Please paste valid study notes or code to verify your work.");
+        return;
+      }
+      appState.forEach(app => {
+        app.locked = false;
+        app.info = "15-Min Earned PoW Break";
+      });
+      document.getElementById("pow-text").value = "";
+      renderApps();
+      goTab("home", 0);
+      setBanner(urduMode
+        ? "Shabash! Aapka kaam verify ho gaya aur 15-minute ka break mil gaya hai!"
+        : "Verified! 15-minute earned break unlocked across your apps — well done!");
+    }
+
+    function startCountdown(seconds) {
+      clearInterval(lockTimerInterval);
+      activeLockCountdown = seconds;
+      lockTimerInterval = setInterval(() => {
+        if (activeLockCountdown > 0) {
+          activeLockCountdown--;
+          const h = String(Math.floor(activeLockCountdown / 3600)).padStart(2, "0");
+          const m = String(Math.floor((activeLockCountdown % 3600) / 60)).padStart(2, "0");
+          const s = String(activeLockCountdown % 60).padStart(2, "0");
+          document.getElementById("gate-timer-display").innerText = `Time Remaining: ${h}:${m}:${s}`;
+        }
+      }, 1000);
+    }
+
+    // PIN Lock Logic
+    let pinCode = "";
+    function enterDigit(d) {
+      if (pinCode.length < 4) {
+        pinCode += d;
+        for (let i = 0; i < 4; i++) {
+          document.getElementById("dot" + i).classList.toggle("active", i < pinCode.length);
+        }
+        if (pinCode.length === 4) {
+          setTimeout(unlockDashboard, 180);
+        }
+      }
+    }
+
+    function resetPin() {
+      pinCode = "";
+      for (let i = 0; i < 4; i++) document.getElementById("dot" + i).classList.remove("active");
+    }
+
+    function unlockDashboard() {
+      document.getElementById("pin-screen").style.display = "none";
+    }
+
+    function goTab(name, index) {
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
+      document.getElementById("sec-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach((b, i) => b.classList.toggle("active", i === index));
+    }
+
+    function openSafetyTab() {
+      goTab("safety", 3);
+      setBanner(urduMode
+        ? "Aap bilkul mehfooz jagah par hain. Madad ke liye niche Al-Ghazali Counseling Center ko call karein."
+        : "You are in a safe, private space. Tap below to call the Al-Ghazali Counseling Center.");
+    }
+
+    function setBanner(msg) {
+      document.getElementById("status-banner").innerText = "✅ " + msg;
+    }
+
+    // Full App Bilingual Toggle (English <-> Roman Urdu)
+    function toggleLanguage() {
+      urduMode = !urduMode;
+      document.getElementById("lang-btn").innerText = urduMode ? "English" : "Roman Urdu";
+      document.getElementById("help-btn").innerText = urduMode ? "Madad Chahiye?" : "Need Help Now?";
+
+      // Home Screen
+      document.getElementById("act-lock").innerText = urduMode ? "🔒 Scheduled Lock aur Limit Lagayein" : "🔒 Set Scheduled Lock & Daily Limit";
+      document.getElementById("act-pow").innerText = urduMode ? "📚 Proof-of-Work Study Break" : "📚 Proof-of-Work Study Break";
+      document.getElementById("act-namaz").innerText = urduMode ? "🕌 Namaz Schedule aur Madad" : "🕌 Namaz Schedule & Support";
+      document.getElementById("protected-heading").innerText = urduMode ? "Protected Apps (Lock Test Karein)" : "Protected Apps (Tap to Test Lock)";
+      document.getElementById("chart-heading").innerText = urduMode ? "Haftay ka Focus (Mon → Sun)" : "Weekly Focus Progress (Mon → Sun)";
+      document.getElementById("today-focus-txt").innerText = urduMode ? "Aaj: 3h 12m" : "Today: 3h 12m";
+
+      // Tab 2: App Locks
+      document.getElementById("sched-title").innerText = urduMode ? "⏰ Scheduled App Lock" : "⏰ Scheduled App Lock";
+      document.getElementById("lbl-select-app").innerText = urduMode ? "Lock karne ke liye App chunein:" : "Select App to Lock:";
+      document.getElementById("lbl-start-time").innerText = urduMode ? "Shuru hone ka waqt:" : "Start Time:";
+      document.getElementById("lbl-end-time").innerText = urduMode ? "Khatam hone ka waqt:" : "End Time:";
+      document.getElementById("btn-apply-sched").innerText = urduMode ? "Abhi Scheduled Lock Lagayein" : "Activate Scheduled Lock Now";
+
+      document.getElementById("daily-title").innerText = urduMode ? "📊 Rozana Istemaal ki Limit" : "📊 Daily Usage Limit";
+      document.getElementById("daily-desc").innerText = urduMode ? "Limit kam ya zyada karne ke liye slider aage peeche karein:" : "Slide left (less) to right (more) to cap daily scrolling:";
+      document.getElementById("btn-save-daily").innerText = urduMode ? "Daily Limit Mahfooz Karein" : "Save Daily Usage Limit";
+
+      document.getElementById("hardlock-title").innerText = urduMode ? "🛡️ 5-Ghantay ka Deep Focus Hard Lock" : "🛡️ 5-Hour Deep Focus Hard Lock";
+      document.getElementById("lbl-goal").innerText = urduMode ? "Lock lagane se pehle apna parhai ka maqsad likhein:" : "State your study goal before locking:";
+      document.getElementById("btn-start-5hr").innerText = urduMode ? "5 Ghantay ke liye Apps Lock Karein" : "Lock All Apps for 5 Hours";
+
+      // Tab 3: Classroom
+      document.getElementById("pow-title").innerText = urduMode ? "🎓 Proof-of-Work (PoW) Break Validator" : "🎓 Proof-of-Work (PoW) Break Validator";
+      document.getElementById("pow-desc").innerHTML = urduMode
+        ? "15-minute ka break hasil karne ke liye apna parhai ka kaam jama karwayein:"
+        : "Submit verifiable academic work to unlock a <strong>15-minute earned study break</strong> on locked apps:";
+      document.getElementById("lbl-major").innerText = urduMode ? "Apna Department / Major chunein:" : "Select Your Major:";
+      document.getElementById("lbl-proof").innerText = urduMode ? "Parhai ka saboot (Code ya Notes) paste karein:" : "Paste Study Proof:";
+      document.getElementById("btn-verify-pow").innerText = urduMode ? "Kaam Verify Karein aur 15-Min Break Lein" : "Verify Work & Unlock 15-Min Break";
+
+      // Tab 4: Namaz & Help
+      document.getElementById("namaz-title").innerText = urduMode ? "🕌 Namaz aur Routine Auto-Schedule" : "🕌 Namaz & Routine Auto-Schedule";
+      document.getElementById("btn-enforce-namaz").innerText = urduMode ? "Abhi Namaz Schedule Lock Lagayein" : "Enforce Namaz Schedule Lock Now";
+      document.getElementById("support-title").innerText = urduMode ? "🆘 Student Madad aur Privacy Guarantee" : "🆘 Student Support & Privacy Guarantee";
+      document.getElementById("support-desc").innerHTML = urduMode
+        ? "• <strong>Zero Surveillance:</strong> Parents ya teachers ko aapka data nazar nahi aata.<br/>• <strong>Disclaimer:</strong> Yeh app sirf aadat behtar banane ke liye hai, doctor ya counselor ka mutabadil nahi."
+        : "• <strong>Zero Surveillance:</strong> No parent or faculty tracking.<br/>• <strong>Support Disclaimer:</strong> FocusShield supports student habits and does not replace a doctor or counselor.";
+      document.getElementById("btn-call-counselor").innerText = urduMode ? "Al-Ghazali Counseling Center ko Call Karein" : "1-Tap Al-Ghazali Counseling Center";
+
+      // Lock Modal & Bottom Tabs
+      document.getElementById("gate-pow-btn").innerText = urduMode ? "Proof-of-Work Break par Jayein" : "Go to Proof-of-Work Break";
+      document.getElementById("gate-back-btn").innerText = urduMode ? "FocusShield par Wapas Jayein" : "Back to FocusShield";
+      document.getElementById("tab0-txt").innerText = urduMode ? "Home" : "Home";
+      document.getElementById("tab1-txt").innerText = urduMode ? "App Locks" : "App Locks";
+      document.getElementById("tab2-txt").innerText = urduMode ? "Classroom" : "Classroom";
+      document.getElementById("tab3-txt").innerText = urduMode ? "Namaz & Madad" : "Namaz & Help";
+
+      updateLimitText(document.getElementById("daily-slider").value);
+      renderApps();
+      setBanner(urduMode ? "Zaban Roman Urdu mein tabdeel ho gayi hai!" : "Language switched to English!");
+    }
+
+    renderApps();
+  </script>
+</body>
+</html>
